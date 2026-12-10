@@ -2070,13 +2070,24 @@ va(m?(+m[1]-1):0);
 </script>
 <style id="site-corr">
 header.bar,footer.pied,.pilote,nav.ap-fil,.sban,.caps{display:none!important}
-html,body{background:#fff!important}body{padding-bottom:0!important}
+html,body{background:transparent!important}body{padding-bottom:0!important}
+/* 09/12/2026 : pas de blanc en haut et en bas du cadre */
+main{padding-top:6px!important;padding-bottom:4px!important}main>section.ex.ec{margin-top:0!important}
+/* 09/12/2026 : en une colonne, le graphique, PUIS la correction, PUIS les propositions (ils se superposaient sous 900 px) */
+@media (max-width:900px){.cx .q.zh>.crr{grid-row:3!important}.cx .q.zh>.qcm{grid-row:4!important}}
 .wrap,.in{margin-top:0!important}
 </style>
 <script>
 (function(){
   var t = document.getElementById("bTout"); if(t) t.click();
-  function h(){ try{ parent.postMessage({h: document.documentElement.scrollHeight}, "*"); }catch(e){} }
+  /* 09/12/2026 : la hauteur = le bas du contenu visible, pas celle de la fenêtre du cadre */
+  function haut(){
+    var s = [].slice.call(document.querySelectorAll("main > section, section.exo")).filter(function(x){ return x.offsetHeight > 0; });
+    if (!s.length) return document.documentElement.scrollHeight;
+    var b = 0; s.forEach(function(x){ b = Math.max(b, x.getBoundingClientRect().bottom); });
+    return Math.ceil(b + scrollY + 20);
+  }
+  function h(){ try{ parent.postMessage({h: haut()}, "*"); }catch(e){} }
   window.addEventListener("load", function(){ h(); setTimeout(h, 400); setTimeout(h, 1500); });
   if(window.ResizeObserver) new ResizeObserver(h).observe(document.body);
   h();
