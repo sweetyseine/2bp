@@ -2043,7 +2043,10 @@ function memeEleve(nom, prenom){
   }catch(e){ return true; }
 }
 
+var duo2 = null;
 function valide(nom, prenom, groupe){
+  if(duo2){ var d2 = duo2; duo2 = null;
+    if(!(d2[0]===nom && d2[1]===prenom)){ nom = nom + " et " + d2[0]; prenom = prenom + " et " + d2[1]; } }
   var neuf = !memeEleve(nom, prenom);
   try{ localStorage.setItem(CLE, JSON.stringify({n:nom,p:prenom,g:groupe})); }catch(e){}
   if(neuf){
@@ -2074,7 +2077,8 @@ function demanderCode(nom, prenom, groupe){
   if(t) t.textContent = "Code de la séance";
   if(st) st.innerHTML = "<b>Écrire</b> le code donné par la professeure.";
   var q = document.getElementById("idqui");
-  if(q) q.textContent = prenom + " " + nom;
+  if(q){ var ln = nom.split(" et "), lp = prenom.split(" et ");
+    q.textContent = ln.map(function(x,i){ return (lp[i]||"") + " " + x; }).join(" et "); }
   var pm = document.getElementById("idpasmoi");
   if(pm) pm.onclick = function(){
     try{ localStorage.removeItem(CLE); }catch(e){}
@@ -2135,10 +2139,18 @@ function ecran(){
    + '<h2 id="idt">Avant de commencer</h2>'
    + '<p class="sst" id="idst"><b>Écrire</b> son nom et son prénom. Ils sont vérifiés dans la liste de la classe.</p>'
    + '<div class="et on" id="e1">'
+   +   '<div class="nbp"><span>Vous êtes :</span>'
+   +     '<button type="button" id="nb1" class="on">1 personne</button>'
+   +     '<button type="button" id="nb2">2 personnes</button></div>'
    +   '<div class="duo">'
    +     '<div><label for="idn">Nom</label><input id="idn" type="text" autocomplete="off" spellcheck="false"></div>'
    +     '<div><label for="idp">Prénom</label><input id="idp" type="text" autocomplete="off" spellcheck="false"></div>'
    +   '</div>'
+   +   '<div id="duo2" style="display:none">'
+   +     '<label for="ids2">2e personne : choisir son nom</label>'
+   +     '<select id="ids2"><option value="">Choisir dans la liste</option>'
+   +     ELEVES.map(function(e,i){ return '<option value="'+i+'">'+e[0]+' '+e[1]+'</option>'; }).join('')
+   +     '</select></div>'
    +   '<button class="pr" id="idgo" type="button">Continuer</button>'
    +   '<div id="idm"></div>'
    + '</div>'
@@ -2172,6 +2184,20 @@ function ecran(){
    + '</div>';
   document.body.appendChild(w);
   var saisi = {n:"", p:""};
+  var st2 = document.createElement("style");
+  st2.textContent = "#idw .nbp{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 16px;font-size:18px;color:#0d1a22}"
+    + "#idw .nbp button{font:inherit;font-size:17px;font-weight:600;padding:9px 18px;border:2px solid #00778a;border-radius:12px;background:#fff;color:#00778a;cursor:pointer}"
+    + "#idw .nbp button.on{background:#00778a;color:#fff}"
+    + "#idw #duo2{margin-top:14px}"
+    + "#idw select{width:100%;font:inherit;font-size:18px;padding:11px 14px;border:2px solid #00778a;border-radius:12px;background:#fbfdfe;color:#0d1a22}";
+  document.head.appendChild(st2);
+  var aDeux = false;
+  function nbp(v){ aDeux = v;
+    document.getElementById("nb1").classList.toggle("on", !v);
+    document.getElementById("nb2").classList.toggle("on", v);
+    document.getElementById("duo2").style.display = v ? "block" : "none"; }
+  document.getElementById("nb1").addEventListener("click", function(){ nbp(false); });
+  document.getElementById("nb2").addEventListener("click", function(){ nbp(true); });
 
   document.getElementById("idgo").addEventListener("click", function(){
     var n=document.getElementById("idn").value, p=document.getElementById("idp").value;
@@ -2179,6 +2205,12 @@ function ecran(){
     if(!n.trim() || !p.trim()){
       document.getElementById("idm").innerHTML='<div class="msg err"><b>Écrire</b> son nom et son prénom.</div>';
       return; }
+    duo2 = null;
+    if(aDeux){
+      var i2 = document.getElementById("ids2").value;
+      if(i2===""){ document.getElementById("idm").innerHTML='<div class="msg err"><b>Choisir</b> le nom de la 2e personne dans la liste.</div>'; return; }
+      duo2 = [ELEVES[+i2][0], ELEVES[+i2][1]];
+    }
     saisi = {n:n, p:p};
     var cn=pli(n), cp=pli(p), cible=cn+" "+cp;
     var exact = ELEVES.filter(function(e){ return pli(e[0])===cn && pli(e[1])===cp; });
@@ -2729,7 +2761,7 @@ var $=function(s,c){return (c||document).querySelector(s);};
 var $$=function(s,c){return Array.prototype.slice.call((c||document).querySelectorAll(s));};
 var ID="v2bp_ch01_s1-12", COEF={"actB_q1": 0.5, "actB_q2": 0.5, "actB_q3": 0.5, "actB_q4": 1, "actB_q5": 0.5, "actB_q6": 1.5, "actB_q7": 1, "actB_q8": 1, "actB_q9": 1.5, "actB_q10": 0.5, "actB_q11": 0.5, "actB_q12": 1.5}, rendus={}, zoneActive=null;
 
-function sansAcc(s){return (s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9]+/g,"");}
+function sansAcc(s){return (s||"").split(" et ").map(function(x){return x.normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9]+/g,"");}).join("-et-");}
 
 /* ---------- captures d'écran ---------- */
 function poser(z,url){
